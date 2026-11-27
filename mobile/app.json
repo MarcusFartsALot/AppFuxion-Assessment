@@ -1,0 +1,9 @@
+{
+  "expo": {
+    "name": "Dispatch Monitor",
+    "slug": "dispatch-monitor",
+    "version": "1.0.0",
+    "plugins": ["expo-sqlite"],
+    "orientation": "default"
+  }
+}

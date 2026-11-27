@@ -1,0 +1,4 @@
+recipientId,email,phone,timezone
+alex,alex@example.test,+60123456789,Asia/Kuala_Lumpur
+sam,sam@example.test,+12025550101,America/New_York
+opted-out,quiet@example.test,+12025550102,UTC

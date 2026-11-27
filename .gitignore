@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.expo/
+__pycache__/
+*.sqlite*
+.env*
+!.env.example
+.qa/
+.venv/
