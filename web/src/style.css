@@ -15,28 +15,21 @@ header {
   align-items: center;
   padding: 16px clamp(18px, 5vw, 80px);
 }
-header b {
-  font-size: 24px;
-  letter-spacing: -1px;
-}
 header label {
   display: flex;
   align-items: center;
   gap: 10px;
 }
 main {
-  max-width: 1500px;
+  max-width: 1280px;
   margin: auto;
-  padding: clamp(20px, 5vw, 80px);
+  padding: clamp(20px, 4vw, 54px);
 }
 h1 {
-  font-size: clamp(36px, 5vw, 60px);
+  font-size: clamp(32px, 4vw, 46px);
+  line-height: 1.12;
   margin: 2px 0;
   letter-spacing: -0.05em;
-}
-h2 {
-  font-size: 32px;
-  margin: 14px 0;
 }
 small,
 footer {
@@ -59,6 +52,7 @@ footer {
   margin-bottom: 28px;
 }
 section {
+  box-shadow: 0 4px 20px #163c3110;
   background: white;
   border: 1px solid #d7e0d8;
   border-radius: 16px;
@@ -143,6 +137,7 @@ code {
   gap: 14px;
 }
 .stats div {
+  flex: 1;
   min-width: 120px;
   padding: 14px;
   background: #edf4ee;
@@ -167,14 +162,14 @@ code {
 fieldset {
   border: 0;
   padding: 0;
-  max-width: 720px;
+  min-width: 0;
 }
 fieldset label {
   display: block;
   font-weight: 600;
   margin: 18px 0 6px;
 }
-fieldset input:not([type="checkbox"]),
+fieldset input,
 fieldset select,
 textarea {
   display: block;
@@ -202,9 +197,6 @@ footer {
   }
   section {
     border-radius: 10px;
-  }
-  .toolbar input {
-    width: 100%;
   }
 }
 .axis {
@@ -236,12 +228,6 @@ button:active:not(:disabled) {
 .badge.SCHEDULED {
   color: #59477d;
   background: #eee9f7;
-}
-fieldset {
-  min-width: 0;
-}
-.stats > div {
-  flex: 1;
 }
 @media (prefers-reduced-motion: no-preference) {
   @keyframes enter-view {
@@ -315,17 +301,6 @@ fieldset {
   text-decoration: none;
   color: white;
 }
-main {
-  max-width: 1280px;
-  padding: clamp(20px, 4vw, 54px);
-}
-main h1 {
-  font-size: clamp(32px, 4vw, 46px);
-  line-height: 1.12;
-}
-section {
-  box-shadow: 0 4px 20px #163c3110;
-}
 .back {
   display: block;
   margin-bottom: 18px;
@@ -367,7 +342,6 @@ section {
   margin-top: 24px;
 }
 .compose fieldset {
-  max-width: none;
   border-top: 1px solid #d7e0d8;
   margin: 0 0 25px;
   padding-top: 10px;

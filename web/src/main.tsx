@@ -25,6 +25,7 @@ function Detail({
     refetchInterval: 3000,
   });
 
+  const errors = Object.entries(d?.errors ?? {});
   const now = Math.floor(Date.now() / 60000) * 60;
   return (
     <section>
@@ -96,8 +97,8 @@ function Detail({
             </b>
           </p>
           <h3>Provider errors</h3>
-          {Object.entries(d.errors).length ? (
-            Object.entries(d.errors).map(([k, v]) => (
+          {errors.length ? (
+            errors.map(([k, v]) => (
               <p key={k}>
                 {k} · {v} attempts
               </p>

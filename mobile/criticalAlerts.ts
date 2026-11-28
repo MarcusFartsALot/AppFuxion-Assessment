@@ -25,7 +25,7 @@ export async function enableAlerts() {
 }
 export async function notifyFailures(items: Campaign[], active: () => boolean) {
   const failures = items.filter(highFailure);
-  if (!failures.length || !(await Notifications.getPermissionsAsync()).granted)
+  if (!failures.length || !(await alertsAllowed()))
     return;
   const db = await database();
   for (const c of failures) {
