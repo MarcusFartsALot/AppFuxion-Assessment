@@ -207,3 +207,104 @@ footer {
     width: 100%;
   }
 }
+.axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  color: #51665e;
+}
+:focus-visible {
+  outline: 3px solid #347b69;
+  outline-offset: 3px;
+}
+button:hover:not(:disabled) {
+  box-shadow: 0 2px 6px #18342d25;
+}
+button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.link:hover {
+  text-decoration: underline;
+}
+.badge.RUNNING {
+  color: #205f48;
+  background: #e2f4e9;
+}
+.badge.FAILED {
+  background: #fff0eb;
+}
+.badge.SCHEDULED {
+  color: #59477d;
+  background: #eee9f7;
+}
+fieldset {
+  min-width: 0;
+}
+.stats > div {
+  flex: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes enter-view {
+    from {
+      opacity: 0.45;
+      transform: translateY(5px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  main section {
+    animation: enter-view 180ms ease-out;
+  }
+  button {
+    transition:
+      background-color 150ms,
+      box-shadow 150ms,
+      transform 120ms;
+  }
+  .chart i {
+    transition: height 200ms ease-out;
+  }
+}
+@media (max-width: 680px) {
+  .campaign-list thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .campaign-list tbody {
+    display: grid;
+    gap: 14px;
+  }
+  .campaign-list tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 12px;
+    padding: 14px;
+    border: 1px solid #d7e0d8;
+    border-radius: 10px;
+  }
+  .campaign-list td {
+    display: block;
+    padding: 0;
+    border: 0;
+    overflow-wrap: anywhere;
+  }
+  .campaign-list td:first-child,
+  .campaign-list td:last-child {
+    grid-column: 1 / -1;
+  }
+  .campaign-list td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: #51665e;
+    font-size: 0.78rem;
+    margin-bottom: 3px;
+  }
+  .campaign-list .link {
+    min-height: 36px;
+  }
+}

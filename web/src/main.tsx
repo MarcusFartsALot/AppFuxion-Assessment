@@ -51,7 +51,7 @@ function Detail({
             ))}
           </div>
           <h3>Delivery rate by minute</h3>
-          <small>Successful attempts per active minute · Last hour</small>
+          <small>Percentage of successful attempts · Last hour</small>
           <div
             className="chart"
             role="img"
@@ -83,6 +83,10 @@ function Detail({
               );
             })}
           </div>
+          <div className="axis">
+            <span>60 minutes ago</span>
+            <span>Now</span>
+          </div>
           <p>
             Throughput this minute{" "}
             <b>
@@ -111,16 +115,19 @@ function Campaigns({
   tenant,
   open,
   create,
+  visible,
 }: {
   tenant: string;
   open: (id: string) => void;
   create: () => void;
+  visible: boolean;
 }) {
   const [q, search] = useState(""),
     [status, filter] = useState(""),
     [page, paginate] = useState(1);
-  const { data, error, isFetching } = useQuery({
+  const { data, error } = useQuery({
     queryKey: ["list", tenant, page, q, status],
+    enabled: visible,
     queryFn: () => listCampaigns(tenant, q, status, page),
     refetchInterval: 3000,
   });
@@ -165,7 +172,7 @@ function Campaigns({
         {data && (
           <>
             <div className="scroll">
-              <table>
+              <table className="campaign-list">
                 <thead>
                   <tr>
                     {[
@@ -191,15 +198,15 @@ function Campaigns({
                         </button>
                         <code>{c.id}</code>
                       </td>
-                      <td>{c.tenant}</td>
-                      <td>{c.channel}</td>
-                      <td>{c.total}</td>
-                      <td>{c.sent}</td>
-                      <td>{c.failed}</td>
-                      <td>
+                      <td data-label="Tenant">{c.tenant}</td>
+                      <td data-label="Channel">{c.channel}</td>
+                      <td data-label="Recipients">{c.total}</td>
+                      <td data-label="Sent">{c.sent}</td>
+                      <td data-label="Failed">{c.failed}</td>
+                      <td data-label="Status">
                         <span className={"badge " + c.status}>{c.status}</span>
                       </td>
-                      <td>{pretty(c.created)}</td>
+                      <td data-label="Created">{pretty(c.created)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -218,9 +225,7 @@ function Campaigns({
               </div>
             )}
             <footer>
-              <span>
-                {isFetching ? "Updating…" : "Refreshes every 3s"} · Page {page}
-              </span>
+              <span>Live updates · Page {page}</span>
               <div>
                 <button
                   disabled={page === 1}
@@ -250,7 +255,7 @@ function App() {
   return (
     <>
       <header>
-        <b>◈ Dispatch</b>
+        <b>Dispatch</b>
         <label>
           Workspace{" "}
           <select
@@ -266,12 +271,20 @@ function App() {
         </label>
       </header>
       <main key={tenant}>
-        {screen === "list" ? (
-          <Campaigns tenant={tenant} open={go} create={() => go("create")} />
-        ) : screen === "create" ? (
+        <div hidden={screen !== "list"}>
+          <Campaigns
+            visible={screen === "list"}
+            tenant={tenant}
+            open={go}
+            create={() => go("create")}
+          />
+        </div>
+        {screen === "create" ? (
           <Create tenant={tenant} done={go} cancel={() => go("list")} />
         ) : (
-          <Detail tenant={tenant} id={screen} back={() => go("list")} />
+          screen !== "list" && (
+            <Detail tenant={tenant} id={screen} back={() => go("list")} />
+          )
         )}
       </main>
     </>

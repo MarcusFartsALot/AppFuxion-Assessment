@@ -16,7 +16,7 @@ The simulator derives counters from the campaign's scheduled time and the curren
 
 ## Mobile monitor
 
-The React Native app keeps the campaign overview and push preview on the device. A local feed generates a new fictional campaign cohort each hour. Each workspace has its own scenarios, including a campaign with elevated failures in Atlas. Every five seconds, or on pull-to-refresh, the monitor computes updated counts and stores a tenant-keyed snapshot in SQLite. The health threshold is more than 20% failures among completed attempts. The preview is an in-app rendering of a system notification. A reviewer can inspect different widths and collapse a message without sending a real notification. OS notifications and biometric unlock are optional junior features outside this submission.
+The React Native app keeps the campaign overview and push preview on the device. A local feed generates a new fictional campaign cohort each hour. Each workspace has its own scenarios, including a campaign with elevated failures in Atlas. While the list is visible and the app is active, every five seconds, or on pull-to-refresh, the monitor computes updated counts and stores a tenant-keyed snapshot in SQLite. The health threshold is more than 20% failures among completed attempts. The preview is an in-app rendering of a system notification. A reviewer can inspect different widths and collapse a message without sending a real notification. OS notifications and biometric unlock are optional junior features outside this submission.
 
 The mobile dev workflow needs a connection to the computer running Expo to load the development bundle. Once the app is open, the local campaign data is available without a campaign API. SQLite is local to the device. Clearing the app's storage clears its demo data.
 
@@ -32,3 +32,16 @@ The mobile dev workflow needs a connection to the computer running Expo to load 
 The web production build and two regression tests passed. Browser checks covered valid and invalid CSV input, campaign creation, details, persistence after reloading, and tenant switching. The mobile TypeScript check and Expo SDK 58 bundle exports for iOS and Android passed. The mobile feed was checked for workspace separation, changing counts, scheduled work and the high-failure scenario. The iPad QR walkthrough is in the README. Physical-device scanning and iPad layout must be confirmed on a compatible iPad.
 
 OpenAI Codex assisted with the React and React Native implementation, the simulated data, verification, documentation and written system design. The architecture drawing is reserved for the candidate. The README includes a small React editing exercise to help the candidate explore the code.
+
+## Frontend assessment coverage
+
+| Part | Coverage and evidence |
+| --- | --- |
+| 0 · Engineering notes (optional for juniors) | Decisions, scale, failure cases, limitations, production changes and AI assistance are documented above. |
+| 1 · Web | Create, validate and preview a CSV, schedule a campaign, search and filter the paginated list, and inspect the delivery rate, throughput, errors and retry queue. Progress measures local CSV import. Status updates use the optional polling approach. |
+| 2 · Mobile | Active campaign counts, pull-to-refresh, health indicators, title/body push preview, two widths, collapsed state and per-tenant offline SQLite snapshots are implemented. Automatic updates preserve the list and do not activate the pull gesture's spinner. |
+| 2 · Technical limitations | The mobile feed is simulated locally. There is no network client decoding a remote campaign response. State uses typed data and React hooks. The app does not demonstrate an explicit MVVM, MVI or Redux architecture. |
+| 2 · Optional features | Rich-media previews, OS-level high-failure notifications and a biometric gate are absent. The red in-app health indicator covers the dashboard requirement only. |
+| 5 · System design (optional for juniors) | The written proposal covers scaling, outages and retries, data, observability and tenant security. The Word document contains a drawing guide and space for the candidate’s architecture diagram. |
+
+The two clients have independent data. The narrow-screen web list, CSV preview and search preservation after opening details or cancelling creation were checked in Chromium at 390 pixels. Physical-device motion, pull gestures and offline relaunch still need an iPad check.
