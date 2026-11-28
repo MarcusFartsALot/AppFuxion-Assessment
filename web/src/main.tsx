@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   QueryClient,
@@ -28,11 +28,13 @@ function Detail({
   const now = Math.floor(Date.now() / 60000) * 60;
   return (
     <section>
-      <button onClick={back}>← Campaigns</button>
+      <button className="back" onClick={back}>
+        ← Campaigns
+      </button>
       {error && <p role="alert">{error.message}</p>}
       {d ? (
         <>
-          <h2>{d.name}</h2>
+          <h1>{d.name}</h1>
           <p>
             {d.channel} · {d.status} · Created {pretty(d.created)}
           </p>
@@ -135,7 +137,10 @@ function Campaigns({
     <>
       <div className="heading">
         <div>
-          <small>Operations dashboard · Simulated deliveries</small>
+          <small>
+            {tenant === "atlas" ? "Atlas" : "Orbit"} workspace · Simulated
+            deliveries
+          </small>
           <h1>Campaigns</h1>
         </div>
         <button className="primary" onClick={create}>
@@ -144,28 +149,45 @@ function Campaigns({
       </div>
       <section>
         <div className="toolbar">
-          <input
-            aria-label="Search campaign name or ID"
-            placeholder="Search name or ID"
-            value={q}
-            onChange={(e) => {
-              search(e.target.value);
-              paginate(1);
-            }}
-          />
-          <select
-            aria-label="Filter status"
-            value={status}
-            onChange={(e) => {
-              filter(e.target.value);
-              paginate(1);
-            }}
-          >
-            <option value="">All statuses</option>
-            {["SCHEDULED", "RUNNING", "COMPLETED", "FAILED"].map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </select>
+          <label>
+            Search campaigns
+            <input
+              aria-label="Search campaign name or ID"
+              placeholder="Search name or ID"
+              value={q}
+              onChange={(e) => {
+                search(e.target.value);
+                paginate(1);
+              }}
+            />
+          </label>
+          <label>
+            Status
+            <select
+              aria-label="Filter status"
+              value={status}
+              onChange={(e) => {
+                filter(e.target.value);
+                paginate(1);
+              }}
+            >
+              <option value="">All statuses</option>
+              {["SCHEDULED", "RUNNING", "COMPLETED", "FAILED"].map((s) => (
+                <option key={s}>{s}</option>
+              ))}
+            </select>
+          </label>
+          {(q || status) && (
+            <button
+              onClick={() => {
+                search("");
+                filter("");
+                paginate(1);
+              }}
+            >
+              Clear filters
+            </button>
+          )}
         </div>
         {error && <p role="alert">{error.message}</p>}
         {!data && !error && <p>Loading campaigns…</p>}
@@ -225,7 +247,10 @@ function Campaigns({
               </div>
             )}
             <footer>
-              <span>Live updates · Page {page}</span>
+              <span>
+                {data.matches} {data.matches === 1 ? "campaign" : "campaigns"} ·
+                Page {page} of {Math.max(1, Math.ceil(data.matches / 10))}
+              </span>
               <div>
                 <button
                   disabled={page === 1}
@@ -249,20 +274,34 @@ function Campaigns({
 }
 
 function App() {
-  const [tenant, setTenant] = useState("atlas"),
-    [screen, go] = useState("list");
+  const [route, setRoute] = useState(window.location.hash);
+  useEffect(() => {
+    const sync = () => {
+      setRoute(window.location.hash);
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
+  const [, workspace, path] = route.split("/");
+  const tenant = workspace === "orbit" ? "orbit" : "atlas",
+    screen = path || "list";
+  function go(next: string) {
+    window.location.hash = "/" + tenant + "/" + next;
+  }
 
   return (
     <>
       <header>
-        <b>Dispatch</b>
+        <a className="wordmark" href={"#/" + tenant + "/list"}>
+          Dispatch
+        </a>
         <label>
           Workspace{" "}
           <select
             value={tenant}
             onChange={(e) => {
-              setTenant(e.target.value);
-              go("list");
+              window.location.hash = "/" + e.target.value + "/list";
             }}
           >
             <option value="atlas">Atlas</option>

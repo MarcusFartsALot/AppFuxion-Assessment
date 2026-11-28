@@ -4,10 +4,14 @@
   "main": "expo/AppEntry.js",
   "scripts": {
     "start": "expo start --go",
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test monitor.test.mjs"
   },
   "dependencies": {
     "expo": "~58.1.0",
+    "expo-constants": "~58.0.16",
+    "expo-local-authentication": "~58.0.3",
+    "expo-notifications": "~58.1.10",
     "expo-sqlite": "~58.0.18",
     "react": "19.3.0",
     "react-native": "0.88.1",

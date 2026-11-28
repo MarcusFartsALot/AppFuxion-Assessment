@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback, useRef } from "react";
+import React, { useEffect, useState } from "react";
 import {
   ScrollView,
   View,
@@ -8,22 +8,13 @@ import {
   StyleSheet,
   useWindowDimensions,
   ActivityIndicator,
-  AppState,
   Modal,
   AccessibilityInfo,
 } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
-import * as SQLite from "expo-sqlite";
-
-import { readDemoFeed, type Campaign } from "./demoFeed";
-const dbPromise = SQLite.openDatabaseAsync("dispatch-frontend.db").then(
-  async (db) => {
-    await db.execAsync(
-      "CREATE TABLE IF NOT EXISTS snapshot (tenant TEXT PRIMARY KEY, payload TEXT, updated INTEGER)",
-    );
-    return db;
-  },
-);
+import BiometricGate from "./BiometricGate";
+import { useMonitor } from "./useMonitor";
+import { highFailure, type Campaign } from "./monitorModel";
 function button(label: string, action: () => void) {
   return (
     <Pressable
@@ -88,14 +79,10 @@ function PushPreview({
 }
 
 function Monitor({ tenant }: { tenant: string }) {
-  const [items, setItems] = useState<Campaign[]>([]),
-    [updated, setUpdated] = useState(0),
-    [loading, setLoading] = useState(true),
-    [pulling, setPulling] = useState(false),
-    [error, setError] = useState("");
-  const [preview, select] = useState<Campaign | null>(null);
-  const active = useRef(false),
-    inFlight = useRef(false);
+  const {
+    state: { items, updated, loading, pulling, error, preview, alertsEnabled },
+    send,
+  } = useMonitor(tenant);
   const [reduceMotion, setReduceMotion] = useState(true);
   useEffect(() => {
     let mounted = true;
@@ -111,85 +98,20 @@ function Monitor({ tenant }: { tenant: string }) {
       sub.remove();
     };
   }, []);
-  const refresh = useCallback(
-    async (manual = false) => {
-      if (inFlight.current) return;
-      inFlight.current = true;
-      if (manual) setPulling(true);
-      try {
-        const stamp = Date.now();
-        const campaigns = readDemoFeed(tenant, stamp);
-        const db = await dbPromise;
-        await db.runAsync(
-          "INSERT OR REPLACE INTO snapshot VALUES(?,?,?)",
-          tenant,
-          JSON.stringify(campaigns),
-          stamp,
-        );
-        if (active.current) {
-          setItems(campaigns);
-          setUpdated(stamp);
-          setError("");
-        }
-      } catch {
-        if (active.current)
-          setError("Could not update the local campaign cache.");
-      } finally {
-        inFlight.current = false;
-        if (active.current) {
-          setPulling(false);
-          setLoading(false);
-        }
-      }
-    },
-    [tenant],
-  );
-  useEffect(() => {
-    active.current = true;
-    const load = async () => {
-      try {
-        const row = await (
-          await dbPromise
-        ).getFirstAsync<{ payload: string; updated: number }>(
-          "SELECT payload,updated FROM snapshot WHERE tenant=?",
-          tenant,
-        );
-        if (row && active.current) {
-          setItems(JSON.parse(row.payload));
-          setUpdated(row.updated);
-        }
-      } catch {
-        if (active.current) setError("Local cache unavailable.");
-      }
-      if (active.current) void refresh();
-    };
-    void load();
-
-    return () => {
-      active.current = false;
-    };
-  }, [refresh, tenant]);
-  useEffect(() => {
-    if (preview) return;
-    const timer = setInterval(() => {
-      if (AppState.currentState === "active") void refresh();
-    }, 5000);
-    return () => clearInterval(timer);
-  }, [preview, refresh]);
   return (
     <ScrollView
       contentContainerStyle={s.page}
       refreshControl={
         <RefreshControl
           refreshing={pulling}
-          onRefresh={() => void refresh(true)}
+          onRefresh={() => void send({ type: "refresh" })}
         />
       }
     >
       {preview && (
         <PushPreview
           preview={preview}
-          close={() => select(null)}
+          close={() => void send({ type: "close" })}
           reduceMotion={reduceMotion}
         />
       )}
@@ -199,21 +121,24 @@ function Monitor({ tenant }: { tenant: string }) {
       </Text>
       <Text>
         {updated
-          ? "Updated " + new Date(updated).toLocaleString()
+          ? "Last feed sync " + new Date(updated).toLocaleString()
           : "Waiting for first sync"}
       </Text>
-      {error && (
-        <Text accessibilityRole="alert">
-          {error}{" "}
-          {updated ? "Showing saved campaigns." : "No saved snapshot yet."}
-        </Text>
+      {alertsEnabled ? (
+        <Text style={s.muted}>Device alerts enabled</Text>
+      ) : (
+        button(
+          "Enable device alerts",
+          () => void send({ type: "enableAlerts" }),
+        )
       )}
+      {error && <Text accessibilityRole="alert">{error}</Text>}
       {loading && !updated && <ActivityIndicator />}
       {!loading && !error && !items.length && (
         <Text>No active campaigns in this workspace.</Text>
       )}
       {items.map((c) => {
-        const high = c.failed / Math.max(1, c.sent + c.failed) > 0.2;
+        const high = highFailure(c);
         return (
           <View key={c.id} style={s.card}>
             <Text
@@ -234,7 +159,10 @@ function Monitor({ tenant }: { tenant: string }) {
                 </View>
               ))}
             </View>
-            {button("Preview notification", () => select(c))}
+            {button(
+              "Preview notification",
+              () => void send({ type: "open", campaign: c }),
+            )}
           </View>
         );
       })}
@@ -246,31 +174,33 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <SafeAreaView style={s.safe}>
-        <View style={s.header}>
-          <Text style={s.brand}>Dispatch</Text>
-          <View style={s.tabs} accessibilityLabel="Workspace">
-            {["atlas", "orbit"].map((id) => (
-              <Pressable
-                key={id}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: id === tenant }}
-                accessibilityLabel={id + " workspace"}
-                style={[s.tab, id === tenant && s.selected]}
-                onPress={() => switchTo(id)}
-              >
-                <Text
-                  style={{
-                    color: id === tenant ? "#123a30" : "white",
-                    fontWeight: "600",
-                  }}
+        <BiometricGate>
+          <View style={s.header}>
+            <Text style={s.brand}>Dispatch</Text>
+            <View style={s.tabs} accessibilityLabel="Workspace">
+              {["atlas", "orbit"].map((id) => (
+                <Pressable
+                  key={id}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: id === tenant }}
+                  accessibilityLabel={id + " workspace"}
+                  style={[s.tab, id === tenant && s.selected]}
+                  onPress={() => switchTo(id)}
                 >
-                  {id === "atlas" ? "Atlas" : "Orbit"}
-                </Text>
-              </Pressable>
-            ))}
+                  <Text
+                    style={{
+                      color: id === tenant ? "#123a30" : "white",
+                      fontWeight: "600",
+                    }}
+                  >
+                    {id === "atlas" ? "Atlas" : "Orbit"}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
           </View>
-        </View>
-        <Monitor key={tenant} tenant={tenant} />
+          <Monitor key={tenant} tenant={tenant} />
+        </BiometricGate>
       </SafeAreaView>
     </SafeAreaProvider>
   );

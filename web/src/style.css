@@ -308,3 +308,101 @@ fieldset {
     min-height: 36px;
   }
 }
+.wordmark {
+  font-size: 24px;
+  font-weight: 750;
+  letter-spacing: -0.045em;
+  text-decoration: none;
+  color: white;
+}
+main {
+  max-width: 1280px;
+  padding: clamp(20px, 4vw, 54px);
+}
+main h1 {
+  font-size: clamp(32px, 4vw, 46px);
+  line-height: 1.12;
+}
+section {
+  box-shadow: 0 4px 20px #163c3110;
+}
+.back {
+  display: block;
+  margin-bottom: 18px;
+  border: 0;
+  background: #edf4ee;
+  color: #15543e;
+  font-weight: 600;
+}
+.toolbar {
+  align-items: flex-end;
+  padding: 16px;
+  background: #f3f7f3;
+  border-radius: 10px;
+}
+.toolbar label {
+  display: grid;
+  gap: 6px;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+.toolbar label:first-child {
+  flex: 1;
+  min-width: min(200px, 100%);
+}
+.toolbar input,
+.toolbar select {
+  height: 44px;
+  font-size: 1rem;
+  width: 100%;
+}
+.campaign-list tbody tr:hover {
+  background: #f7faf7;
+}
+.compose {
+  max-width: 900px;
+  margin: auto;
+}
+.compose form {
+  margin-top: 24px;
+}
+.compose fieldset {
+  max-width: none;
+  border-top: 1px solid #d7e0d8;
+  margin: 0 0 25px;
+  padding-top: 10px;
+}
+.compose legend {
+  font-size: 1.1rem;
+  font-weight: 700;
+  padding-right: 10px;
+  color: #164c39;
+}
+.formgrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 20px;
+}
+.wide {
+  grid-column: 1/-1;
+}
+.sample {
+  display: inline-block;
+  color: #146248;
+  margin-top: 6px;
+}
+input[readonly] {
+  background: #f3f7f3;
+  color: #526459;
+}
+@media (max-width: 680px) {
+  .formgrid {
+    grid-template-columns: 1fr;
+  }
+  .toolbar label {
+    width: 100%;
+  }
+  .compose .actions button {
+    flex: 1;
+  }
+}

@@ -111,6 +111,7 @@ export function listCampaigns(
     .sort((a, b) => b.created - a.created || a.id.localeCompare(b.id));
   const offset = (page - 1) * 10;
   return {
+    matches: campaigns.length,
     items: campaigns.slice(offset, offset + 10),
     hasMore: campaigns.length > offset + 10,
   };

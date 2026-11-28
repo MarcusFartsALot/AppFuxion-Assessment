@@ -1,47 +1,31 @@
-# Engineering notes
+# Frontend engineering notes
 
-## Scope and data ownership
+## Campaign creation on the web
 
-The submission implements the Web Frontend and Mobile Frontend tracks. Each client can be demonstrated independently. A browser can import a CSV and an iPad can show campaign health without provisioning a shared service. The trade-off is that creating a campaign on one device cannot update another device. The Part 5 Word document describes how a production API would connect them.
+The operator chooses a workspace, writes a message, schedules delivery and imports a recipient CSV. The form groups these decisions into campaign details, delivery schedule and recipient list. A downloadable sample uses the accepted headers. Papa Parse reads chunks, verifies the channel address and duplicate IDs, and shows a five-row preview before submission. The browser saves the campaign template and count; recipient contact details stay in memory. Large imports still require memory for the set of IDs. A production client would stage the file for server validation and show import status.
 
-A workspace selection partitions the demo data presented by each client. Anyone with access to the demo can change workspaces. Production tenant isolation requires verified identity, server-side authorization and tenant-scoped database queries.
+The campaign list keeps search, status and pagination when the operator opens details. Clear filters restores the full list. Hash URLs support reload, browser Back and Forward. The selected workspace scopes both storage and React Query keys. TanStack Query refreshes visible results every three seconds. One set of controls and labels serves desktop tables and phone-width cards. Reduced-motion preferences disable decorative transitions. Delivery and retry metrics are simulated from scheduled time, so reloading the page does not reset counts.
 
-## Web dashboard
+## Monitoring on iPad and Android
 
-React components handle the form, list and detail views. TypeScript defines valid channels and the shape of a campaign draft. TanStack Query caches each list by tenant, search term, status and page, and refreshes the displayed results every three seconds.
+The mobile monitor uses Model–View–Intent. A screen sends a typed intent to refresh, enable device alerts, open a preview or dismiss it. The controller performs I/O and dispatches events. A pure reducer produces the screen state, including cached items, last sync time, preview selection, errors and user-initiated refresh. Local layout controls remain in the preview component. Tests exercise the reducer without a simulator.
 
-Papa Parse reads the CSV in chunks. The form reports local file-read progress, previews up to five recipients, and checks IDs, duplicate recipients and the address required for the selected channel. The browser holds the preview and a set of IDs during validation. Only campaign metadata, the template and recipient count are written to localStorage. A malformed file never creates a campaign. The form reports storage errors so the operator knows whether the campaign was saved.
+React Native Fetch uses the native networking stack, including URLSession on iOS. The client downloads a workspace-specific HTTPS JSON file at startup and on pull-to-refresh. It checks the HTTP status, tenant, required strings, numeric ranges and counts before writing the response to SQLite. Network calls have an eight-second timeout and are cancelled on unmount. This design works with Expo Go and requires one parser for iPad and Android. [React Native networking](https://reactnative.dev/docs/network)
 
-The simulator derives counters from the campaign's scheduled time and the current clock. Every fifth first attempt times out and becomes eligible for retry ten seconds later. Every fifth retry fails permanently. This makes reloads reproducible without running a timer per recipient. Detail charts compare counts at minute boundaries. Throughput is the number of successful deliveries in the current minute. After all work settles, a campaign with permanent failures is marked FAILED.
+The public feeds contain fictional scenario parameters. The monitor projects counts locally every five seconds while the list is active. These ticks do not perform network requests or show a refresh spinner. SQLite stores validated parameters and the last successful sync per tenant, allowing offline use after the first sync. An invalid response preserves the cached feed. An empty cache and a failed first request produce a visible retry instruction. The web and mobile demos have independent data.
 
-## Mobile monitor
+## Device alerts and biometric access
 
-The React Native app keeps the campaign overview and push preview on the device. A local feed generates a new fictional campaign cohort each hour. Each workspace has its own scenarios, including a campaign with elevated failures in Atlas. While the list is visible and the app is active, every five seconds, or on pull-to-refresh, the monitor computes updated counts and stores a tenant-keyed snapshot in SQLite. The health threshold is more than 20% failures among completed attempts. The preview is an in-app rendering of a system notification. A reviewer can inspect different widths and collapse a message without sending a real notification. OS notifications and biometric unlock are optional junior features outside this submission.
+A campaign qualifies when failed deliveries exceed 20% of sent plus failed deliveries. An operator can enable notifications from the monitor. The app requests system permission and creates a local notification for a qualifying campaign while monitoring is active. The notification uses generic text to avoid revealing a campaign name or tenant on the lock screen. SQLite claims a unique campaign run before scheduling; failed scheduling releases that claim. A crash between claim and scheduling can lose that alert. Guaranteed alert delivery or detection while the app is closed would require a server-side monitoring service.
 
-The mobile dev workflow needs a connection to the computer running Expo to load the development bundle. Once the app is open, the local campaign data is available without a campaign API. SQLite is local to the device. Clearing the app's storage clears its demo data.
+The biometric gate mounts before workspace data. It uses the operating system biometric prompt, disables passcode fallback and locks again on backgrounding. Missing enrollment, cancellation or unsupported hardware leave the gate locked. The app stores no biometric templates. This gate controls the UI; SQLite itself is unencrypted. Production would need authenticated tenant access, cache encryption and a sign-out deletion policy.
 
-## Failure scenarios and production changes
+Touch ID and supported Android fingerprint devices can use Expo Go. Face ID on iOS needs a native development build with the configured permission string. Rich-media notification previews remain outside this submission. [Expo LocalAuthentication](https://docs.expo.dev/versions/latest/sdk/local-authentication/)
 
-- Invalid CSV headers, duplicate IDs and a missing channel address show errors before the user can create a campaign. The browser keeps enough information for validation and preview. Very large lists would be staged in object storage and validated on a server.
-- The web list paginates the results after computing them locally. At production scale, the service would paginate tenant-scoped queries and serve precomputed minute-level metrics. Moving the operations behind an API would also give both devices the same campaign IDs and counts.
-- Local storage depends on the browser, profile and origin. Opening the dashboard on a different port can produce a separate dataset. Use synthetic names and templates in both clients. Production releases would need authentication, device data protection, retention rules and a way to invalidate cached tenant data on sign-out.
-- Ten million daily deliveries is a design target. Part 5 covers provider quota, fair scheduling, bounded retries, partitioning, monitoring and API protection. Delivery workers, provider integration and load testing belong to the backend track.
+## Scale, verification and authorship
 
-## Verification and AI assistance
+Local filtering and deterministic simulation suit a junior frontend demo. An operational dashboard at scale would use cursor pagination, aggregated time series and authenticated feeds. Offline users would see the timestamp of the last server snapshot. The Part 5 Word document covers the proposed production system; its drawing area is reserved for the candidate.
 
-The web production build and two regression tests passed. Browser checks covered valid and invalid CSV input, campaign creation, details, persistence after reloading, and tenant switching. The mobile TypeScript check and Expo SDK 58 bundle exports for iOS and Android passed. The mobile feed was checked for workspace separation, changing counts, scheduled work and the high-failure scenario. The iPad QR walkthrough is in the README. Physical-device scanning and iPad layout must be confirmed on a compatible iPad.
+Web tests cover filtering, pagination and delivery math. Mobile model tests cover invalid JSON shapes, tenant mismatch, the exact alert threshold and refresh state. Native bundle and type checks verify integration at build time. Physical-device biometric success, cancellation, relock, notification permissions and OS delivery need a device walkthrough. The README includes reproduction steps.
 
-OpenAI Codex assisted with the React and React Native implementation, the simulated data, verification, documentation and written system design. The architecture drawing is reserved for the candidate. The README includes a small React editing exercise to help the candidate explore the code.
-
-## Frontend assessment coverage
-
-| Part | Coverage and evidence |
-| --- | --- |
-| 0 · Engineering notes (optional for juniors) | Decisions, scale, failure cases, limitations, production changes and AI assistance are documented above. |
-| 1 · Web | Create, validate and preview a CSV, schedule a campaign, search and filter the paginated list, and inspect the delivery rate, throughput, errors and retry queue. Progress measures local CSV import. Status updates use the optional polling approach. |
-| 2 · Mobile | Active campaign counts, pull-to-refresh, health indicators, title/body push preview, two widths, collapsed state and per-tenant offline SQLite snapshots are implemented. Automatic updates preserve the list and do not activate the pull gesture's spinner. |
-| 2 · Technical limitations | The mobile feed is simulated locally. There is no network client decoding a remote campaign response. State uses typed data and React hooks. The app does not demonstrate an explicit MVVM, MVI or Redux architecture. |
-| 2 · Optional features | Rich-media previews, OS-level high-failure notifications and a biometric gate are absent. The red in-app health indicator covers the dashboard requirement only. |
-| 5 · System design (optional for juniors) | The written proposal covers scaling, outages and retries, data, observability and tenant security. The Word document contains a drawing guide and space for the candidate’s architecture diagram. |
-
-The two clients have independent data. The narrow-screen web list, CSV preview and search preservation after opening details or cancelling creation were checked in Chromium at 390 pixels. Physical-device motion, pull gestures and offline relaunch still need an iPad check.
+OpenAI Codex assisted with both frontends, tests, documentation and the written design. The implementation, simulated results and production proposals are distinguished here so a reviewer can evaluate the frontend work independently.

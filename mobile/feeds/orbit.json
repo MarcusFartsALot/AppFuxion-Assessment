@@ -1,0 +1,21 @@
+{
+  "tenant": "orbit",
+  "scenarios": [
+    {
+      "title": "Flight check-in",
+      "body": "Check-in is available for your upcoming flight. Review your seats and download your boarding pass.",
+      "total": 2800,
+      "secondsPerAttempt": 2,
+      "failureRate": 0.02,
+      "startOffset": -150
+    },
+    {
+      "title": "Lounge invitation",
+      "body": "Your lounge invitation is ready. Open your travel wallet for details and directions to the lounge.",
+      "total": 1600,
+      "secondsPerAttempt": 3,
+      "failureRate": 0.04,
+      "startOffset": 300
+    }
+  ]
+}

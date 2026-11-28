@@ -40,8 +40,11 @@ export default function Create({
   }, [file, channel]);
 
   return (
-    <section>
-      <h2>Create campaign</h2>
+    <section className="compose">
+      <button type="button" className="back" onClick={cancel}>
+        ← Campaigns
+      </button>
+      <h1>Create campaign</h1>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -78,14 +81,21 @@ export default function Create({
           }
         }}
       >
-        <fieldset>
+        <fieldset className="formgrid">
+          <legend>Campaign details</legend>
           <label>
             Tenant ID
             <input readOnly value={tenant} />
           </label>
           <label>
             Campaign name
-            <input required name="name" maxLength={100} autoFocus />
+            <input
+              placeholder="e.g. November rewards update"
+              required
+              name="name"
+              maxLength={100}
+              autoFocus
+            />
           </label>
           <label>
             Channel
@@ -98,10 +108,18 @@ export default function Create({
               ))}
             </select>
           </label>
-          <label>
+          <label className="wide">
             Message template
-            <textarea name="template" required maxLength={2000} />
+            <textarea
+              placeholder="Write the message your recipients will see"
+              name="template"
+              required
+              maxLength={2000}
+            />
           </label>
+        </fieldset>
+        <fieldset className="formgrid">
+          <legend>Delivery schedule</legend>
           <label>
             Delivery time
             <select value={when} onChange={(e) => setWhen(e.target.value)}>
@@ -115,6 +133,18 @@ export default function Create({
               <input required type="datetime-local" name="date" />
             </label>
           )}
+        </fieldset>
+        <fieldset>
+          <legend>Recipient list</legend>
+          <a
+            className="sample"
+            download="recipients.csv"
+            href={
+              new URL("../../examples/recipients.csv", import.meta.url).href
+            }
+          >
+            Download sample CSV
+          </a>
           <label>
             Recipient CSV
             <input

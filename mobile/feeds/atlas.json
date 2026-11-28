@@ -1,0 +1,21 @@
+{
+  "tenant": "atlas",
+  "scenarios": [
+    {
+      "title": "Travel card reminders",
+      "body": "Going abroad soon? Open your card settings to check your overseas spending preferences before your trip.",
+      "total": 3000,
+      "secondsPerAttempt": 2,
+      "failureRate": 0.03,
+      "startOffset": -120
+    },
+    {
+      "title": "Rewards update",
+      "body": "Your monthly rewards statement is ready. Open Rewards to see your new points balance.",
+      "total": 2200,
+      "secondsPerAttempt": 3,
+      "failureRate": 0.28,
+      "startOffset": -240
+    }
+  ]
+}
