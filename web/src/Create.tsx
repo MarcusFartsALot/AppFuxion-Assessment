@@ -1,96 +1,87 @@
-import { useState, useRef } from "react";
-import Papa from "papaparse";
-import { upload, type Workspace } from "./api";
+import { useEffect, useState } from "react";
+import { createCampaign, type Channel } from "./campaigns";
+import { readRecipients, type Recipients } from "./recipients";
 
 export default function Create({
-  workspace,
+  tenant,
   done,
   cancel,
 }: {
-  workspace: Workspace;
+  tenant: string;
   done: (id: string) => void;
   cancel: () => void;
 }) {
-  const [channel, setChannel] = useState("EMAIL"),
-    [when, setWhen] = useState("now");
-  const [file, setFile] = useState<File>(),
-    [preview, setPreview] = useState<string[][]>([]);
-  const [error, setError] = useState(""),
-    [progress, setProgress] = useState<number | null>(null);
-  const generation = useRef(0);
-  function select(f?: File) {
-    const token = ++generation.current;
-    setFile(undefined);
-    setPreview([]);
+  const [channel, setChannel] = useState<Channel>("EMAIL");
+  const [when, setWhen] = useState("now");
+  const [file, setFile] = useState<File>();
+  const [recipients, setRecipients] = useState<Recipients>();
+  const [error, setError] = useState("");
+  const [progress, setProgress] = useState(0);
+
+  useEffect(() => {
+    let current = true;
+    setRecipients(undefined);
     setError("");
-    if (!f) return;
-    Papa.parse<string[]>(f, {
-      preview: 6,
-      skipEmptyLines: true,
-      complete: ({ data, errors }) => {
-        if (token !== generation.current) return;
-        const head = data[0]?.join(",");
-        if (
-          errors.length ||
-          ![
-            "recipientId,email,phone",
-            "recipientId,email,phone,timezone",
-          ].includes(head) ||
-          data.length < 2 ||
-          data.slice(1).some((r) => r.length !== data[0].length || !r[0].trim())
-        ) {
-          setError("Check the CSV header and recipient rows.");
-          return;
-        }
-        setFile(f);
-        setPreview(data);
-      },
-      error: () => {
-        if (token === generation.current) setError("Could not read this file.");
-      },
-    });
-  }
+    setProgress(0);
+    if (file) {
+      readRecipients(file, channel, (n) => {
+        if (current) setProgress(n);
+      })
+        .then((rows) => {
+          if (current) setRecipients(rows);
+        })
+        .catch((err) => {
+          if (current) setError(err.message);
+        });
+    }
+    return () => {
+      current = false;
+    };
+  }, [file, channel]);
+
   return (
     <section>
       <h2>Create campaign</h2>
       <form
-        onSubmit={async (e) => {
+        onSubmit={(e) => {
           e.preventDefault();
-          if (!file) return;
+          if (!recipients) return;
           const values = new FormData(e.currentTarget);
-          setError("");
-          setProgress(0);
+          const now = Date.now() / 1000;
+          const scheduled =
+            when === "now"
+              ? now
+              : new Date(String(values.get("date"))).getTime() / 1000;
+          const name = String(values.get("name")).trim();
+          const template = String(values.get("template")).trim();
+          if (!name || !template) {
+            setError("Enter a campaign name and message.");
+            return;
+          }
+          if (
+            when === "scheduled" &&
+            (!Number.isFinite(scheduled) || scheduled <= now)
+          ) {
+            setError("Choose a delivery time in the future.");
+            return;
+          }
           try {
             done(
-              await upload(
-                workspace,
-                {
-                  name: String(values.get("name")),
-                  template: String(values.get("template")),
-                  channel,
-                  scheduled:
-                    when === "now"
-                      ? ""
-                      : String(
-                          new Date(String(values.get("date"))).getTime() / 1000,
-                        ),
-                  transactional: String(values.has("transactional")),
-                },
-                file,
-                setProgress,
+              createCampaign(
+                tenant,
+                { name, template, channel, scheduled },
+                recipients.total,
               ),
             );
           } catch (err) {
             setError((err as Error).message);
-          } finally {
-            setProgress(null);
           }
         }}
       >
-        <fieldset disabled={progress !== null}>
+        <fieldset>
           <label>
             Tenant ID
-            <input readOnly value={workspace.tenant} />
+            <input readOnly value={tenant} />
           </label>
           <label>
             Campaign name
@@ -100,7 +91,7 @@ export default function Create({
             Channel
             <select
               value={channel}
-              onChange={(e) => setChannel(e.target.value)}
+              onChange={(e) => setChannel(e.target.value as Channel)}
             >
               {["EMAIL", "SMS", "PUSH"].map((c) => (
                 <option key={c}>{c}</option>
@@ -109,7 +100,7 @@ export default function Create({
           </label>
           <label>
             Message template
-            <textarea required name="template" maxLength={2000} />
+            <textarea name="template" required maxLength={2000} />
           </label>
           <label>
             Delivery time
@@ -124,52 +115,60 @@ export default function Create({
               <input required type="datetime-local" name="date" />
             </label>
           )}
-          {channel !== "EMAIL" && (
-            <label>
-              <input type="checkbox" name="transactional" /> Transactional
-              message (can send during quiet hours)
-            </label>
-          )}
           <label>
             Recipient CSV
             <input
               type="file"
               accept=".csv,text/csv"
-              onChange={(e) => select(e.target.files?.[0])}
+              onChange={(e) => setFile(e.target.files?.[0])}
             />
           </label>
           <small>
-            Columns: recipientId, email, phone. Add timezone for local quiet
-            hours.
+            Use the columns recipientId, email and phone. The file stays in this
+            browser.
           </small>
-          {preview.length > 0 && (
-            <div className="scroll">
-              <table>
-                <caption>Recipient preview</caption>
-                <tbody>
-                  {preview.map((r, i) => (
-                    <tr key={i}>
-                      {r.map((c, j) => (
-                        <td key={j}>{c}</td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-          {error && <p role="alert">{error}</p>}
-          {progress !== null && (
+          {file && !recipients && !error && (
             <p role="status">
-              Upload {progress}%{" "}
-              {progress === 100 && "· Validating recipients…"}
+              Reading CSV · {progress}% <progress value={progress} max={100} />
             </p>
           )}
+          {recipients && (
+            <>
+              <p role="status">
+                CSV import 100% · {recipients.total.toLocaleString()} recipients
+                validated
+              </p>
+              <div className="scroll">
+                <table>
+                  <caption>
+                    Recipient preview · first {recipients.preview.length - 1}
+                  </caption>
+                  <thead>
+                    <tr>
+                      {recipients.preview[0].map((col) => (
+                        <th key={col}>{col}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {recipients.preview.slice(1).map((row, i) => (
+                      <tr key={i}>
+                        {row.map((cell, j) => (
+                          <td key={j}>{cell}</td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+          {error && <p role="alert">{error}</p>}
           <div className="actions">
             <button type="button" onClick={cancel}>
               Cancel
             </button>
-            <button className="primary" disabled={!file}>
+            <button className="primary" disabled={!recipients}>
               Create campaign
             </button>
           </div>

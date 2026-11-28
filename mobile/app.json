@@ -4,6 +4,9 @@
     "slug": "dispatch-monitor",
     "version": "1.0.0",
     "plugins": ["expo-sqlite"],
-    "orientation": "default"
+    "orientation": "default",
+    "ios": {
+      "supportsTablet": true
+    }
   }
 }

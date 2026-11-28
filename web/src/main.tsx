@@ -4,35 +4,27 @@ import {
   QueryClient,
   QueryClientProvider,
   useQuery,
-  useMutation,
-  useQueryClient,
 } from "@tanstack/react-query";
-import { api, type Campaign, type Workspace, type Metrics } from "./api";
+import { campaignDetail, listCampaigns } from "./campaigns";
 import Create from "./Create";
 import "./style.css";
 
 const pretty = (time: number) => new Date(time * 1000).toLocaleString();
 function Detail({
-  workspace,
+  tenant,
   id,
   back,
 }: {
-  workspace: Workspace;
+  tenant: string;
   id: string;
   back: () => void;
 }) {
-  const client = useQueryClient();
   const { data: d, error } = useQuery({
-    queryKey: ["detail", workspace.tenant, id],
-    queryFn: () => api<Metrics>(workspace, "/" + id),
+    queryKey: ["detail", tenant, id],
+    queryFn: () => campaignDetail(tenant, id),
     refetchInterval: 3000,
   });
-  const retry = useMutation({
-    mutationFn: () =>
-      api<{ queued: number }>(workspace, "/" + id + "/retry-failures", "POST"),
-    onSuccess: () =>
-      client.invalidateQueries({ queryKey: ["detail", workspace.tenant, id] }),
-  });
+
   const now = Math.floor(Date.now() / 60000) * 60;
   return (
     <section>
@@ -49,7 +41,7 @@ function Detail({
               Recipients: d.total,
               Sent: d.sent,
               Failed: d.failed,
-              Skipped: d.skipped,
+              Pending: d.pending,
               "Retry queue": d.retryQueue,
             }).map(([k, v]) => (
               <div key={k}>
@@ -107,16 +99,6 @@ function Detail({
           ) : (
             <p>No provider errors recorded.</p>
           )}
-          <button
-            disabled={!d.failed || retry.isPending}
-            onClick={() => retry.mutate()}
-          >
-            Retry failed deliveries
-          </button>
-          {retry.data && (
-            <p role="status">{retry.data.queued} queued for retry.</p>
-          )}
-          {retry.error && <p role="alert">{retry.error.message}</p>}
         </>
       ) : (
         !error && <p>Loading metrics…</p>
@@ -126,11 +108,11 @@ function Detail({
 }
 
 function Campaigns({
-  workspace,
+  tenant,
   open,
   create,
 }: {
-  workspace: Workspace;
+  tenant: string;
   open: (id: string) => void;
   create: () => void;
 }) {
@@ -138,19 +120,15 @@ function Campaigns({
     [status, filter] = useState(""),
     [page, paginate] = useState(1);
   const { data, error, isFetching } = useQuery({
-    queryKey: ["list", workspace.tenant, page, q, status],
-    queryFn: () =>
-      api<{ items: Campaign[]; hasMore: boolean }>(
-        workspace,
-        "?" + new URLSearchParams({ q, status, page: String(page) }),
-      ),
+    queryKey: ["list", tenant, page, q, status],
+    queryFn: () => listCampaigns(tenant, q, status, page),
     refetchInterval: 3000,
   });
   return (
     <>
       <div className="heading">
         <div>
-          <small>Operations dashboard</small>
+          <small>Operations dashboard · Simulated deliveries</small>
           <h1>Campaigns</h1>
         </div>
         <button className="primary" onClick={create}>
@@ -268,7 +246,7 @@ function Campaigns({
 function App() {
   const [tenant, setTenant] = useState("atlas"),
     [screen, go] = useState("list");
-  const workspace = { tenant, key: tenant + "-demo" };
+
   return (
     <>
       <header>
@@ -289,15 +267,11 @@ function App() {
       </header>
       <main key={tenant}>
         {screen === "list" ? (
-          <Campaigns
-            workspace={workspace}
-            open={go}
-            create={() => go("create")}
-          />
+          <Campaigns tenant={tenant} open={go} create={() => go("create")} />
         ) : screen === "create" ? (
-          <Create workspace={workspace} done={go} cancel={() => go("list")} />
+          <Create tenant={tenant} done={go} cancel={() => go("list")} />
         ) : (
-          <Detail workspace={workspace} id={screen} back={() => go("list")} />
+          <Detail tenant={tenant} id={screen} back={() => go("list")} />
         )}
       </main>
     </>
@@ -305,7 +279,13 @@ function App() {
 }
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider
+      client={
+        new QueryClient({
+          defaultOptions: { queries: { networkMode: "always", retry: false } },
+        })
+      }
+    >
       <App />
     </QueryClientProvider>
   </React.StrictMode>,

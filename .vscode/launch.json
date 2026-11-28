@@ -1,0 +1,24 @@
+{
+    // Use IntelliSense to learn about possible attributes.
+    // Hover to view descriptions of existing attributes.
+    // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "node",
+            "request": "launch",
+            "name": "Run Dispatch dashboard",
+            "cwd": "${workspaceFolder}/web",
+            "program": "${workspaceFolder}/web/node_modules/vite/bin/vite.js",
+            "args": ["--host", "127.0.0.1"],
+            "env": { "NO_COLOR": "1" },
+            "console": "internalConsole",
+            "outputCapture": "std",
+            "serverReadyAction": {
+                "pattern": "Local:\\s+(http://127\\.0\\.0\\.1:\\d+/)",
+                "uriFormat": "%s",
+                "action": "openExternally"
+            }
+        }
+    ]
+}

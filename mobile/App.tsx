@@ -1,6 +1,5 @@
 import React, { useEffect, useState, useCallback, useRef } from "react";
 import {
-  SafeAreaView,
   ScrollView,
   View,
   Text,
@@ -10,26 +9,18 @@ import {
   useWindowDimensions,
   ActivityIndicator,
 } from "react-native";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import * as SQLite from "expo-sqlite";
 
-type Campaign = {
-  id: string;
-  name: string;
-  template: string;
-  sent: number;
-  failed: number;
-  pending: number;
-  status: string;
-};
-const base = (
-  process.env.EXPO_PUBLIC_API_URL || "http://10.0.2.2:8000"
-).replace(/\/$/, "");
-const dbPromise = SQLite.openDatabaseAsync("monitor.db").then(async (db) => {
-  await db.execAsync(
-    "CREATE TABLE IF NOT EXISTS snapshot (tenant TEXT PRIMARY KEY, payload TEXT, updated INTEGER)",
-  );
-  return db;
-});
+import { readDemoFeed, type Campaign } from "./demoFeed";
+const dbPromise = SQLite.openDatabaseAsync("dispatch-frontend.db").then(
+  async (db) => {
+    await db.execAsync(
+      "CREATE TABLE IF NOT EXISTS snapshot (tenant TEXT PRIMARY KEY, payload TEXT, updated INTEGER)",
+    );
+    return db;
+  },
+);
 function button(label: string, action: () => void) {
   return (
     <Pressable accessibilityRole="button" onPress={action} style={s.button}>
@@ -52,49 +43,25 @@ function Monitor({ tenant }: { tenant: string }) {
     if (inFlight.current) return;
     inFlight.current = true;
     setBusy(true);
-    const controller = new AbortController(),
-      timeout = setTimeout(() => controller.abort(), 15000);
     try {
-      const campaigns: Campaign[] = [];
-      for (const status of ["RUNNING", "SCHEDULED"]) {
-        let more = true,
-          page = 1;
-        while (more) {
-          const res = await fetch(
-            base + "/campaigns?status=" + status + "&page=" + page++,
-            {
-              headers: { Authorization: "Bearer " + tenant + "-demo" },
-              signal: controller.signal,
-            },
-          );
-          if (!res.ok) throw Error("Service unavailable");
-          const body = await res.json();
-          if (!Array.isArray(body.items))
-            throw Error("Invalid campaign response");
-          campaigns.push(...body.items);
-          more = body.hasMore;
-        }
-      }
-      const unique = Array.from(
-          new Map(campaigns.map((c) => [c.id, c])).values(),
-        ),
-        stamp = Date.now();
+      const stamp = Date.now();
+      const campaigns = readDemoFeed(tenant, stamp);
       const db = await dbPromise;
       await db.runAsync(
         "INSERT OR REPLACE INTO snapshot VALUES(?,?,?)",
         tenant,
-        JSON.stringify(unique),
+        JSON.stringify(campaigns),
         stamp,
       );
       if (active.current) {
-        setItems(unique);
+        setItems(campaigns);
         setUpdated(stamp);
         setError("");
       }
     } catch {
-      if (active.current) setError("Offline or service unavailable.");
+      if (active.current)
+        setError("Could not update the local campaign cache.");
     } finally {
-      clearTimeout(timeout);
       inFlight.current = false;
       if (active.current) setBusy(false);
     }
@@ -131,7 +98,7 @@ function Monitor({ tenant }: { tenant: string }) {
         {button("← Campaign health", () => select(null))}
         <Text style={s.title}>Push preview</Text>
         <View
-          style={[s.card, { width: Math.min(width - 40, narrow ? 260 : 420) }]}
+          style={[s.card, { width: Math.min(width - 40, narrow ? 300 : 560) }]}
         >
           <Text style={s.muted}>DISPATCH · now</Text>
           <Text style={s.name} numberOfLines={compact ? 1 : undefined}>
@@ -144,7 +111,7 @@ function Monitor({ tenant }: { tenant: string }) {
         {button(compact ? "Expand notification" : "Collapse notification", () =>
           toggle(!compact),
         )}
-        {button(narrow ? "Use device width" : "Preview narrow width", () =>
+        {button(narrow ? "Use device width" : "Preview phone width", () =>
           resize(!narrow),
         )}
       </ScrollView>
@@ -155,6 +122,9 @@ function Monitor({ tenant }: { tenant: string }) {
       refreshControl={<RefreshControl refreshing={busy} onRefresh={refresh} />}
     >
       <Text style={s.title}>Campaign health</Text>
+      <Text style={s.muted}>
+        Simulated deliveries · Refreshes every 5 seconds
+      </Text>
       <Text>
         {updated
           ? "Updated " + new Date(updated).toLocaleString()
@@ -193,19 +163,21 @@ function Monitor({ tenant }: { tenant: string }) {
 export default function App() {
   const [tenant, switchTo] = useState("atlas");
   return (
-    <SafeAreaView style={s.safe}>
-      <View style={s.header}>
-        <Text style={s.brand}>Dispatch</Text>
-        {button("Workspace · " + tenant, () =>
-          switchTo(tenant === "atlas" ? "orbit" : "atlas"),
-        )}
-      </View>
-      <Monitor key={tenant} tenant={tenant} />
-    </SafeAreaView>
+    <SafeAreaProvider>
+      <SafeAreaView style={s.safe}>
+        <View style={s.header}>
+          <Text style={s.brand}>Dispatch</Text>
+          {button("Workspace · " + tenant, () =>
+            switchTo(tenant === "atlas" ? "orbit" : "atlas"),
+          )}
+        </View>
+        <Monitor key={tenant} tenant={tenant} />
+      </SafeAreaView>
+    </SafeAreaProvider>
   );
 }
 const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: "#f3f7f3", paddingTop: 24 },
+  safe: { flex: 1, backgroundColor: "#f3f7f3" },
   header: {
     padding: 16,
     flexDirection: "row",
