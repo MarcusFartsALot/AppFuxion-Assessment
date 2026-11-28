@@ -14,18 +14,16 @@ React Native Fetch uses the native networking stack, including URLSession on iOS
 
 The public feeds contain fictional scenario parameters. The monitor projects counts locally every five seconds while the list is active. These ticks do not perform network requests or show a refresh spinner. SQLite stores validated parameters and the last successful sync per tenant, allowing offline use after the first sync. An invalid response preserves the cached feed. An empty cache and a failed first request produce a visible retry instruction. The web and mobile demos have independent data.
 
-## Device alerts and biometric access
+## Device alerts and demo access
 
 A campaign qualifies when failed deliveries exceed 20% of sent plus failed deliveries. An operator can enable notifications from the monitor. The app requests system permission and creates a local notification for a qualifying campaign while monitoring is active. The notification uses generic text to avoid revealing a campaign name or tenant on the lock screen. SQLite claims a unique campaign run before scheduling; failed scheduling releases that claim. A crash between claim and scheduling can lose that alert. Guaranteed alert delivery or detection while the app is closed would require a server-side monitoring service.
 
-The biometric gate mounts before workspace data. It uses the operating system biometric prompt, disables passcode fallback and locks again on backgrounding. Missing enrollment, cancellation or unsupported hardware leave the gate locked. The app stores no biometric templates. This gate controls the UI; SQLite itself is unencrypted. Production would need authenticated tenant access, cache encryption and a sign-out deletion policy.
-
-Touch ID and supported Android fingerprint devices can use Expo Go. Face ID on iOS needs a native development build with the configured permission string. Rich-media notification previews remain outside this submission. [Expo LocalAuthentication](https://docs.expo.dev/versions/latest/sdk/local-authentication/)
+The monitor opens directly to synthetic campaign data in Expo Go. The optional biometric lock is omitted for this demo. Production tenant data would require authenticated access, cache encryption and a sign-out deletion policy.
 
 ## Scale, verification and authorship
 
 Local filtering and deterministic simulation suit a junior frontend demo. An operational dashboard at scale would use cursor pagination, aggregated time series and authenticated feeds. Offline users would see the timestamp of the last server snapshot. The Part 5 Word document covers the proposed production system; its drawing area is reserved for the candidate.
 
-Web tests cover filtering, pagination and delivery math. Mobile model tests cover invalid JSON shapes, tenant mismatch, the exact alert threshold and refresh state. Native bundle and type checks verify integration at build time. Physical-device biometric success, cancellation, relock, notification permissions and OS delivery need a device walkthrough. The README includes reproduction steps.
+Web tests cover filtering, pagination and delivery math. Mobile model tests cover invalid JSON shapes, tenant mismatch, the exact alert threshold and refresh state. Native bundle and type checks verify integration at build time. Notification permissions and OS delivery need a physical-device walkthrough. The README includes reproduction steps.
 
 OpenAI Codex assisted with both frontends, tests, documentation and the written design. The implementation, simulated results and production proposals are distinguished here so a reviewer can evaluate the frontend work independently.

@@ -45,7 +45,7 @@ export async function notifyFailures(items: Campaign[], active: () => boolean) {
         identifier: c.id,
         content: {
           title: "Campaign health alert",
-          body: "A monitored campaign exceeded 20% failed deliveries. Unlock Dispatch to review.",
+          body: "A monitored campaign exceeded 20% failed deliveries. Open Dispatch to review.",
         },
         trigger: Platform.OS === "android" ? { channelId: channel } : null,
       });

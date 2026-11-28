@@ -12,7 +12,6 @@ import {
   AccessibilityInfo,
 } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
-import BiometricGate from "./BiometricGate";
 import { useMonitor } from "./useMonitor";
 import { highFailure, type Campaign } from "./monitorModel";
 function button(label: string, action: () => void) {
@@ -174,33 +173,31 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <SafeAreaView style={s.safe}>
-        <BiometricGate>
-          <View style={s.header}>
-            <Text style={s.brand}>Dispatch</Text>
-            <View style={s.tabs} accessibilityLabel="Workspace">
-              {["atlas", "orbit"].map((id) => (
-                <Pressable
-                  key={id}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: id === tenant }}
-                  accessibilityLabel={id + " workspace"}
-                  style={[s.tab, id === tenant && s.selected]}
-                  onPress={() => switchTo(id)}
+        <View style={s.header}>
+          <Text style={s.brand}>Dispatch</Text>
+          <View style={s.tabs} accessibilityLabel="Workspace">
+            {["atlas", "orbit"].map((id) => (
+              <Pressable
+                key={id}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: id === tenant }}
+                accessibilityLabel={id + " workspace"}
+                style={[s.tab, id === tenant && s.selected]}
+                onPress={() => switchTo(id)}
+              >
+                <Text
+                  style={{
+                    color: id === tenant ? "#123a30" : "white",
+                    fontWeight: "600",
+                  }}
                 >
-                  <Text
-                    style={{
-                      color: id === tenant ? "#123a30" : "white",
-                      fontWeight: "600",
-                    }}
-                  >
-                    {id === "atlas" ? "Atlas" : "Orbit"}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
+                  {id === "atlas" ? "Atlas" : "Orbit"}
+                </Text>
+              </Pressable>
+            ))}
           </View>
-          <Monitor key={tenant} tenant={tenant} />
-        </BiometricGate>
+        </View>
+        <Monitor key={tenant} tenant={tenant} />
       </SafeAreaView>
     </SafeAreaProvider>
   );

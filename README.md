@@ -55,15 +55,12 @@ From a terminal in `web`, run `npm.cmd test` for the campaign simulation and fil
 
 3. Sign in to **Expo Go** on the iPad with the same Expo account you used in the terminal. This account is for Expo’s physical-device development workflow. The Dispatch dashboard opens directly.
 4. On iPad or iPhone, open **Camera**, point it at the terminal QR code and tap **Open in Expo Go**. Allow Local Network access if prompted. On Android, open **Expo Go** and use **Scan QR code**. Keep the Expo terminal running while you develop.
-5. Tap **Unlock with biometrics**. After the first online sync, select **Enable device alerts** and allow notifications. Atlas includes an elevated-failure scenario. Choose **Preview notification** on a campaign. Tap **Preview phone width** to see a narrow layout on your iPad, then **Use device width** to go back. You can also collapse and expand the notification. Return to the list and pull down to refresh.
+5. After the first online sync, select **Enable device alerts** and allow notifications. Atlas includes an elevated-failure scenario. Choose **Preview notification** on a campaign. Tap **Preview phone width** to see a narrow layout on your iPad, then **Use device width** to go back. You can also collapse and expand the notification. Return to the list and pull down to refresh.
 
 If the devices cannot reach each other on guest Wi-Fi, stop Expo with **Ctrl+C**, run `npx.cmd expo start --go --tunnel`, accept the tunnel dependency prompt if shown, and scan the new code. A tunnel needs internet access. For a sign-in or SDK mismatch message, check the Expo account on each device and update the iPad app. [Expo device instructions](https://docs.expo.dev/get-started/start-developing/) · [Expo Go for iPad](https://apps.apple.com/my/app/expo-go/id982107779)
 
-### Verify alerts, lock and offline mode
+### Verify alerts and offline mode
 
-Use an enrolled Touch ID iPad or fingerprint-capable Android phone for the Expo Go walkthrough. On a Face ID device, use a signed native development build. On a Mac with Xcode and device signing configured, run `npx expo run:ios --device` in the mobile directory and select your iPad. The biometric plugin supplies the Face ID permission description in that build. [Expo biometric support](https://docs.expo.dev/versions/latest/sdk/local-authentication/)
-
-- Cancel an unlock, then try again. Campaign information should appear only after biometric success. Background and reopen Dispatch to check relocking.
 - With notifications permitted, view Atlas and check for a generic local health alert. Pull again during the same campaign run; it should not repeat. Device settings and Focus modes affect delivery.
 - After one successful sync, disconnect and pull to refresh. The monitor displays the saved simulation and the last successful sync time.
 - Run `npm.cmd --prefix mobile test` from the repository root to check the parser, alert threshold and reducer.
@@ -80,7 +77,7 @@ Use an enrolled Touch ID iPad or fingerprint-capable Android phone for the Expo 
 | Expo and Expo Go | Serve the mobile JavaScript bundle and open it from a QR code |
 | Expo SQLite | Cache validated feeds per tenant and deduplicate local alerts |
 | React Native Fetch and MVI | HTTPS JSON via URLSession on iOS, typed intents and reducer-driven screen state |
-| Expo LocalAuthentication and Notifications | Biometric lock and local high-failure alerts |
+| Expo Notifications | Local high-failure alerts |
 | Node.js and npm | Install dependencies and run both development toolchains |
 
 For an interview walkthrough, follow one action from the web form to the campaign list, then explain how the iPad reads its own data after a refresh. The production design covers the service that would connect the two clients.

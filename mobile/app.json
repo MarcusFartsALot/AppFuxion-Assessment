@@ -5,12 +5,6 @@
     "version": "1.0.0",
     "plugins": [
       "expo-sqlite",
-      [
-        "expo-local-authentication",
-        {
-          "faceIDPermission": "Allow Dispatch to unlock the campaign monitor with Face ID."
-        }
-      ],
       "expo-notifications"
     ],
     "orientation": "default",
